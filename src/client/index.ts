@@ -13,7 +13,7 @@ import {
 } from "convex/server";
 import { v, type Infer } from "convex/values";
 import type { ComponentApi } from "../component/_generated/component.js";
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
@@ -152,6 +152,24 @@ export class R2 {
     return await getSignedUrl(
       this.r2,
       new GetObjectCommand({ Bucket: this.config.bucket, Key: key }),
+      { expiresIn },
+    );
+  }
+  /**
+   * Get a signed URL for making HEAD requests to an object in R2.
+   * Useful for retrieving object metadata (content-type, content-length, etc.)
+   * without downloading the object body.
+   *
+   * @param key - The R2 object key.
+   * @param options - Optional config object.
+   *   - `expiresIn` - The number of seconds until the URL expires (default: 900, max: 604800 for 7 days).
+   * @returns A promise that resolves to a signed URL for HEAD requests.
+   */
+  async getHeadUrl(key: string, options: { expiresIn?: number } = {}) {
+    const { expiresIn = 900 } = options;
+    return await getSignedUrl(
+      this.r2,
+      new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }),
       { expiresIn },
     );
   }
